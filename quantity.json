@@ -1,0 +1,148 @@
+{
+  "name": "Odoo Save Product Quantity",
+  "nodes": [
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "item_name",
+              "value": "Keyboard"
+            }
+          ],
+          "number": [
+            {
+              "name": "quantity",
+              "value": 50
+            }
+          ]
+        }
+      },
+      "id": "ManualInput",
+      "name": "Manual Input",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 2,
+      "position": [
+        300,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "object",
+        "operation": "searchRead",
+        "model": "product.product",
+        "filters": {
+          "conditions": [
+            {
+              "field": "name",
+              "operator": "=",
+              "value": "={{ $json.item_name }}"
+            }
+          ]
+        },
+        "options": {
+          "limit": 1
+        }
+      },
+      "id": "GetProduct",
+      "name": "Get Product",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        520,
+        300
+      ],
+      "credentials": {
+        "odooApi": {
+          "id": "YOUR_ODOO_CREDENTIAL_ID",
+          "name": "Odoo Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "object",
+        "operation": "create",
+        "model": "stock.quant",
+        "fields": {
+          "product_id": "={{ $json[\"id\"] }}",
+          "location_id": 8,
+          "inventory_quantity": "={{ $node[\"Manual Input\"].json.quantity }}"
+        }
+      },
+      "id": "CreateQuant",
+      "name": "Create Stock Quant",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        760,
+        300
+      ],
+      "credentials": {
+        "odooApi": {
+          "id": "YOUR_ODOO_CREDENTIAL_ID",
+          "name": "Odoo Account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "object",
+        "operation": "executeMethod",
+        "model": "stock.quant",
+        "method": "action_apply_inventory",
+        "arguments": []
+      },
+      "id": "ApplyInventory",
+      "name": "Apply Inventory",
+      "type": "n8n-nodes-base.odoo",
+      "typeVersion": 1,
+      "position": [
+        1000,
+        300
+      ],
+      "credentials": {
+        "odooApi": {
+          "id": "YOUR_ODOO_CREDENTIAL_ID",
+          "name": "Odoo Account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Manual Input": {
+      "main": [
+        [
+          {
+            "node": "Get Product",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Product": {
+      "main": [
+        [
+          {
+            "node": "Create Stock Quant",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Stock Quant": {
+      "main": [
+        [
+          {
+            "node": "Apply Inventory",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
